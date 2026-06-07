@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tablero de Riesgo</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=Rajdhani:wght@300;400;600;700&display=swap');
+
+  :root {
+    --bg: #080c10;
+    --panel: #0d1318;
+    --border: #1a2530;
+    --safe: #00e5a0;
+    --warn: #f5a623;
+    --danger: #ff3b5c;
+    --extreme: #ff0033;
+    --text: #c8d8e8;
+    --dim: #4a6070;
+    --accent: #00b8ff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    padding: 16px;
+    background-image:
+      radial-gradient(ellipse at 20% 0%, rgba(0,184,255,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 100%, rgba(255,59,92,0.04) 0%, transparent 60%);
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-align: center;
+    margin-bottom: 4px;
+    text-shadow: 0 0 20px rgba(0,184,255,0.4);
+  }
+
+  .subtitle {
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  /* CAPITAL INPUT */
+  .capital-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+  }
+
+  .capital-row label {
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    color: var(--dim);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .capital-row input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.2rem;
+    text-align: right;
+    outline: none;
+    padding: 2px 6px;
+  }
+
+  .capital-row span {
+    font-size: 0.75rem;
+    color: var(--dim);
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  /* LEVERAGE SELECTOR */
+  .section-label {
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .lev-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .lev-btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 4px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--dim);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .lev-btn:hover { border-color: var(--accent); color: var(--text); }
+
+  .lev-btn.active {
+    color: #000;
+    font-weight: bold;
+    border-color: transparent;
+  }
+
+  .lev-btn[data-lev="2"].active, .lev-btn[data-lev="3"].active { background: var(--safe); }
+  .lev-btn[data-lev="5"].active, .lev-btn[data-lev="10"].active { background: var(--warn); }
+  .lev-btn[data-lev="20"].active, .lev-btn[data-lev="50"].active { background: #ff7a00; }
+  .lev-btn[data-lev="100"].active { background: var(--danger); }
+  .lev-btn[data-lev="200"].active, .lev-btn[data-lev="500"].active { background: var(--extreme); }
+  .lev-btn[data-lev="1000"].active { background: var(--extreme); box-shadow: 0 0 20px rgba(255,0,51,0.6); animation: pulse-danger 0.8s infinite; }
+
+  @keyframes pulse-danger {
+    0%, 100% { box-shadow: 0 0 10px rgba(255,0,51,0.5); }
+    50% { box-shadow: 0 0 30px rgba(255,0,51,0.9); }
+  }
+
+  .lev-risk {
+    font-size: 0.55rem;
+    letter-spacing: 0;
+    margin-top: 2px;
+    opacity: 0.8;
+  }
+
+  /* MAIN GAUGE */
+  .gauge-wrap {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 16px 16px;
+    margin-bottom: 14px;
+    text-align: center;
+  }
+
+  .gauge-title {
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .arc-container {
+    position: relative;
+    width: 200px;
+    height: 110px;
+    margin: 0 auto 10px;
+  }
+
+  .arc-container svg { width: 100%; height: 100%; }
+
+  .gauge-value {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.4rem;
+    line-height: 1;
+    transition: color 0.3s;
+  }
+
+  .gauge-unit {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.75rem;
+    color: var(--dim);
+    letter-spacing: 2px;
+  }
+
+  /* STATS GRID */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .stat-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+
+  .stat-label {
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .stat-value {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.05rem;
+    font-weight: bold;
+    transition: color 0.3s;
+  }
+
+  .stat-sub {
+    font-size: 0.65rem;
+    color: var(--dim);
+    margin-top: 2px;
+  }
+
+  /* RISK BAR */
+  .risk-bar-wrap {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+
+  .risk-bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.65rem;
+    letter-spacing: 1px;
+    color: var(--dim);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+
+  .risk-bar-track {
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .risk-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.4s, background 0.4s;
+  }
+
+  /* ALERT BOX */
+  .alert-box {
+    border-radius: 8px;
+    padding: 12px 14px;
+    border-left: 3px solid;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    transition: all 0.3s;
+  }
+
+  /* BLINK */
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .blink { animation: blink 1s infinite; }
+
+  /* SCAN LINE */
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none;
+    z-index: 999;
+  }
+</style>
+</head>
+<body>
+
+<h1>RIESGO DE APALANCAMIENTO</h1>
+<div class="subtitle">Tablero de gestión de margen</div>
+
+<div class="capital-row">
+  <label>Capital USDT</label>
+  <input type="number" id="capitalInput" value="77.76" min="1" step="0.01">
+  <span>USDT</span>
+</div>
+
+<div class="section-label">Selecciona apalancamiento</div>
+<div class="lev-grid">
+  <div class="lev-btn" data-lev="2">2x<div class="lev-risk">SEGURO</div></div>
+  <div class="lev-btn" data-lev="3">3x<div class="lev-risk">BAJO</div></div>
+  <div class="lev-btn" data-lev="5">5x<div class="lev-risk">MEDIO</div></div>
+  <div class="lev-btn" data-lev="10">10x<div class="lev-risk">ALTO</div></div>
+  <div class="lev-btn" data-lev="20">20x<div class="lev-risk">PELIGRO</div></div>
+  <div class="lev-btn" data-lev="50">50x<div class="lev-risk">CRÍTICO</div></div>
+  <div class="lev-btn" data-lev="100">100x<div class="lev-risk">EXTREMO</div></div>
+  <div class="lev-btn" data-lev="200">200x<div class="lev-risk">CATÁSTR.</div></div>
+  <div class="lev-btn" data-lev="500">500x<div class="lev-risk">SUICIDA</div></div>
+  <div class="lev-btn active" data-lev="1000">1000x<div class="lev-risk">💀 RUINA</div></div>
+</div>
+
+<div class="gauge-wrap">
+  <div class="gauge-title">Movimiento para liquidación</div>
+  <div class="arc-container">
+    <svg viewBox="0 0 200 110" fill="none">
+      <!-- Track -->
+      <path d="M 20 100 A 80 80 0 0 1 180 100" stroke="#1a2530" stroke-width="14" stroke-linecap="round"/>
+      <!-- Colored arc -->
+      <path id="arcFill" d="M 20 100 A 80 80 0 0 1 180 100" stroke="#ff0033" stroke-width="14" stroke-linecap="round"
+            stroke-dasharray="251.2" stroke-dashoffset="225" style="transition: stroke-dashoffset 0.5s, stroke 0.4s;"/>
+      <!-- Tick marks -->
+      <g stroke="#1a2530" stroke-width="1">
+        <line x1="20" y1="100" x2="26" y2="100" transform="rotate(-90,100,100)"/>
+        <line x1="20" y1="100" x2="26" y2="100" transform="rotate(-67.5,100,100)"/>
+        <line x1="20" y1="100" x2="26" y2="100" transform="rotate(-45,100,100)"/>
+        <line x1="20" y1="100" x2="26" y2="100" transform="rotate(-22.5,100,100)"/>
+        <line x1="20" y1="100" x2="26" y2="100" transform="rotate(0,100,100)"/>
+      </g>
+      <!-- Labels -->
+      <text x="16" y="102" fill="#4a6070" font-size="8" font-family="Share Tech Mono">0%</text>
+      <text x="85" y="22" fill="#4a6070" font-size="8" font-family="Share Tech Mono" text-anchor="middle">25%</text>
+      <text x="178" y="102" fill="#4a6070" font-size="8" font-family="Share Tech Mono" text-anchor="end">50%+</text>
+    </svg>
+    <div class="gauge-value" id="gaugeVal">0.1%</div>
+    <div class="gauge-unit">MOVIMIENTO LETAL</div>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">Posición máx.</div>
+    <div class="stat-value" id="maxPos">77,760 USDT</div>
+    <div class="stat-sub">capital × apalancamiento</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Margen requerido</div>
+    <div class="stat-value" id="margenReq">0.078 USDT</div>
+    <div class="stat-sub">por cada 1 USDT posición</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Pérdida máx. segura</div>
+    <div class="stat-value" id="maxLoss">3.89 USDT</div>
+    <div class="stat-sub">5% del capital</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Nivel de riesgo</div>
+    <div class="stat-value" id="riskLevel">💀 RUINA</div>
+    <div class="stat-sub" id="riskSub">Liquidación en segundos</div>
+  </div>
+</div>
+
+<div class="risk-bar-wrap">
+  <div class="risk-bar-label">
+    <span>SEGURO</span>
+    <span id="barPct">100%</span>
+    <span>LIQUIDACIÓN</span>
+  </div>
+  <div class="risk-bar-track">
+    <div class="risk-bar-fill" id="riskBarFill" style="width:100%; background:#ff0033;"></div>
+  </div>
+</div>
+
+<div class="alert-box" id="alertBox">
+  ⚠️ Cargando...
+</div>
+
+<script>
+  const levels = [2,3,5,10,20,50,100,200,500,1000];
+  let currentLev = 1000;
+  let capital = 77.76;
+
+  const RISK = {
+    2:   { label:'✅ SEGURO',    color:'#00e5a0', bg:'rgba(0,229,160,0.08)',  border:'#00e5a0', sub:'Riesgo mínimo. Recomendado para principiantes.',    barW:8 },
+    3:   { label:'✅ BAJO',      color:'#00e5a0', bg:'rgba(0,229,160,0.08)',  border:'#00e5a0', sub:'Buen balance riesgo/recompensa.',                     barW:14 },
+    5:   { label:'⚠️ MEDIO',    color:'#f5a623', bg:'rgba(245,166,35,0.08)', border:'#f5a623', sub:'Aceptable con Stop Loss activo.',                     barW:25 },
+    10:  { label:'⚠️ ALTO',     color:'#f5a623', bg:'rgba(245,166,35,0.08)', border:'#f5a623', sub:'Requiere gestión activa del riesgo.',                 barW:40 },
+    20:  { label:'🔴 PELIGRO',  color:'#ff7a00', bg:'rgba(255,122,0,0.08)',  border:'#ff7a00', sub:'Solo para traders con experiencia.',                  barW:60 },
+    50:  { label:'🔴 CRÍTICO',  color:'#ff3b5c', bg:'rgba(255,59,92,0.08)', border:'#ff3b5c', sub:'Un movimiento normal te liquida.',                    barW:78 },
+    100: { label:'☠️ EXTREMO',  color:'#ff3b5c', bg:'rgba(255,59,92,0.1)',  border:'#ff3b5c', sub:'Probabilidad de pérdida total muy alta.',             barW:88 },
+    200: { label:'☠️ CATÁSTR.', color:'#ff0033', bg:'rgba(255,0,51,0.1)',   border:'#ff0033', sub:'No recomendado bajo ninguna circunstancia.',          barW:94 },
+    500: { label:'💀 SUICIDA',  color:'#ff0033', bg:'rgba(255,0,51,0.12)',  border:'#ff0033', sub:'Perderás todo en el primer tick adverso.',            barW:98 },
+    1000:{ label:'💀 RUINA',    color:'#ff0033', bg:'rgba(255,0,51,0.15)',  border:'#ff0033', sub:'Liquidación instantánea. 0.1% destruye tu cuenta.',   barW:100 },
+  };
+
+  function calcMovimiento(lev) {
+    return ((1 / lev) * 100).toFixed(lev >= 100 ? 2 : 1);
+  }
+
+  function fmtN(n) {
+    return n.toLocaleString('es-ES', {minimumFractionDigits:2, maximumFractionDigits:2});
+  }
+
+  function updateArc(pct) {
+    // pct: 0..100 where 100 = full arc (50%+ movement = most dangerous)
+    const arcLen = 251.2;
+    const offset = arcLen - (arcLen * Math.min(pct,100) / 100);
+    const arc = document.getElementById('arcFill');
+    arc.style.strokeDashoffset = offset;
+    // Color
+    if (pct < 20) arc.style.stroke = '#00e5a0';
+    else if (pct < 40) arc.style.stroke = '#f5a623';
+    else if (pct < 70) arc.style.stroke = '#ff7a00';
+    else arc.style.stroke = '#ff0033';
+  }
+
+  function update() {
+    const r = RISK[currentLev];
+    const mov = calcMovimiento(currentLev);
+    const movNum = parseFloat(mov);
+
+    // Gauge: map movement % to arc fill (inverted: small movement = full arc = dangerous)
+    // 50% movement = 2x = safe (arc nearly empty from danger perspective)
+    // We show danger level on arc: 100% dangerous at 0.1%, 0% dangerous at 50%
+    const dangerPct = Math.max(0, Math.min(100, 100 - (movNum / 50) * 100));
+    updateArc(dangerPct);
+
+    document.getElementById('gaugeVal').textContent = mov + '%';
+    document.getElementById('gaugeVal').style.color = r.color;
+
+    document.getElementById('maxPos').textContent = fmtN(capital * currentLev) + ' USDT';
+    document.getElementById('maxPos').style.color = r.color;
+
+    document.getElementById('margenReq').textContent = fmtN(1 / currentLev * 100) + '%';
+    document.getElementById('margenReq').style.color = r.color;
+
+    document.getElementById('maxLoss').textContent = fmtN(capital * 0.05) + ' USDT';
+
+    document.getElementById('riskLevel').textContent = r.label;
+    document.getElementById('riskLevel').style.color = r.color;
+    document.getElementById('riskSub').textContent = r.sub;
+
+    const bar = document.getElementById('riskBarFill');
+    bar.style.width = r.barW + '%';
+    bar.style.background = r.color;
+
+    document.getElementById('barPct').textContent = r.barW + '%';
+    document.getElementById('barPct').style.color = r.color;
+
+    const alert = document.getElementById('alertBox');
+    alert.style.background = r.bg;
+    alert.style.borderColor = r.border;
+    alert.style.color = r.color;
+
+    let msg = '';
+    if (currentLev <= 3) {
+      msg = `✅ Apalancamiento seguro. El mercado necesita moverse <strong>${mov}%</strong> para liquidarte. Con ${fmtN(capital)} USDT puedes controlar hasta <strong>${fmtN(capital * currentLev)} USDT</strong> en posición. Activa TP/SL y arriesga máximo el 5% por trade (<strong>${fmtN(capital*0.05)} USDT</strong>).`;
+    } else if (currentLev <= 10) {
+      msg = `⚠️ Riesgo manejable pero usa Stop Loss obligatorio. Un movimiento de solo <strong>${mov}%</strong> te liquida. Limita cada operación a máximo 2-3% de tu capital (<strong>${fmtN(capital*0.03)} USDT</strong>).`;
+    } else if (currentLev <= 50) {
+      msg = `🔴 PELIGRO. Solo <strong>${mov}%</strong> de movimiento adverso = cuenta a cero. Las noticias económicas mueven el mercado más que eso en segundos. Reduce el apalancamiento ahora.`;
+    } else {
+      msg = `💀 LIQUIDACIÓN CASI SEGURA. Con <strong>${currentLev}x</strong> el mercado solo necesita <strong>${mov}%</strong> en tu contra para destruir tu cuenta. Con ${fmtN(capital)} USDT NO uses más de 5x-10x máximo.`;
+    }
+
+    if (currentLev >= 1000) {
+      alert.classList.add('blink');
+    } else {
+      alert.classList.remove('blink');
+    }
+
+    alert.innerHTML = msg;
+  }
+
+  // Buttons
+  document.querySelectorAll('.lev-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.lev-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentLev = parseInt(btn.dataset.lev);
+      update();
+    });
+  });
+
+  // Capital input
+  document.getElementById('capitalInput').addEventListener('input', e => {
+    const v = parseFloat(e.target.value);
+    if (v > 0) { capital = v; update(); }
+  });
+
+  update();
+</script>
+</body>
+</html>
